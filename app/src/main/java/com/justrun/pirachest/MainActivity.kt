@@ -109,7 +109,7 @@ private fun PiraChestApp() {
     ) { padding ->
         Column(
             modifier = Modifier
-                .fillMaxSize
+                .fillMaxSize()
                 .padding(padding)
         ) {
             when (destination) {
