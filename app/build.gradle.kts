@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.justrun.pirachest"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.justrun.pirachest"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 114
         versionName = "1.1.4"
     }
