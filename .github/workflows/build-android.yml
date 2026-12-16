@@ -36,11 +36,14 @@ jobs:
         shell: bash
         run: |
           SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
-          export ANDROID_SDK_ROOT="$SDK"
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+          SDKMAN=$(find "$SDK/cmdline-tools" -path '*/bin/sdkmanager' -print -quit)
+          test -n "$SDKMAN"
+          yes y | "$SDKMAN" --licenses >/dev/null 2>&1 || true
+          "$SDKMAN" \
             "platforms;android-35" \
             "build-tools;35.0.0"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
 
       - name: Prepare fallback debug keystore
         if: ${{ env.ANDROID_KEYSTORE == '' }}
