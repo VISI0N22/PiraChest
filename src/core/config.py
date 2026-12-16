@@ -874,17 +874,35 @@ def stage_app_backup(path: str) -> dict:
     staging = tempfile.mkdtemp(prefix='pirachest-restore-')
     files_root = os.path.join(staging, 'files')
     count = 0
+    max_archive_bytes = 4 << 30
+    max_manifest_bytes = 8 << 20
+    max_settings_bytes = 8 << 20
+    max_file_bytes = 1 << 30
+    max_total_bytes = 6 << 30
+    max_files = 100_000
     try:
+        if os.path.getsize(source) > max_archive_bytes:
+            raise ValueError(_tr('backup.err.too_large', app=APP_NAME))
         with zipfile.ZipFile(source) as zf:
             names = set(zf.namelist())
             if 'manifest.json' not in names:
                 raise ValueError(_tr('backup.err.not_backup', app=APP_NAME))
-            manifest = json.loads(zf.read('manifest.json'))
+            manifest_info = zf.getinfo('manifest.json')
+            if manifest_info.file_size > max_manifest_bytes:
+                raise ValueError(_tr('backup.err.too_large', app=APP_NAME))
+            manifest = json.loads(zf.read(manifest_info))
             if not isinstance(manifest, dict) or manifest.get('format') != _APP_BACKUP_FORMAT:
                 raise ValueError(_tr('backup.err.not_backup', app=APP_NAME))
+            total_bytes = 0
             for name in names:
                 if not name.startswith('files/') or name.endswith('/'):
                     continue
+                info = zf.getinfo(name)
+                if info.file_size > max_file_bytes:
+                    raise ValueError(_tr('backup.err.too_large', app=APP_NAME))
+                total_bytes += info.file_size
+                if total_bytes > max_total_bytes or count >= max_files:
+                    raise ValueError(_tr('backup.err.too_large', app=APP_NAME))
                 dest = os.path.abspath(os.path.join(files_root, name[6:]))
                 if os.path.commonpath([dest, os.path.abspath(files_root)]) != os.path.abspath(files_root):
                     continue
@@ -893,8 +911,11 @@ def stage_app_backup(path: str) -> dict:
                     shutil.copyfileobj(src, dst, 1024 * 256)
                 count += 1
             if 'settings.json' in names:
+                settings_info = zf.getinfo('settings.json')
+                if settings_info.file_size > max_settings_bytes:
+                    raise ValueError(_tr('backup.err.too_large', app=APP_NAME))
                 with open(os.path.join(staging, 'settings.json'), 'wb') as dst:
-                    dst.write(zf.read('settings.json'))
+                    dst.write(zf.read(settings_info))
     except (OSError, ValueError, zipfile.BadZipFile, json.JSONDecodeError) as exc:
         shutil.rmtree(staging, ignore_errors=True)
         raise ValueError(str(exc)) from exc

@@ -170,10 +170,14 @@ class _BoundedInflight:
         self._tasks[key] = task
         self._tasks.move_to_end(key)
         while len(self._tasks) > self._limit:
-            self._tasks.popitem(last=False)
+            _old_key, old_task = self._tasks.popitem(last=False)
+            if not old_task.done():
+                old_task.cancel()
 
     def discard(self, key: Any) -> None:
-        self._tasks.pop(self._loop_key(key), None)
+        task = self._tasks.pop(self._loop_key(key), None)
+        if task is not None and not task.done():
+            task.cancel()
 
     def __contains__(self, key: Any) -> bool:
         return self._loop_key(key) in self._tasks

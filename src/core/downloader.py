@@ -2970,7 +2970,20 @@ class DownloadManager(QObject):
                 os.replace(_QUEUE_FILE, _QUEUE_FILE + ".corrupt")
             logger.warning("Download queue was unreadable; a copy was kept as %s.corrupt", os.path.basename(_QUEUE_FILE))
             return
-        for entry in stored.get("items", []):
+        if not isinstance(stored, dict):
+            with suppress(OSError):
+                os.replace(_QUEUE_FILE, _QUEUE_FILE + ".corrupt")
+            logger.warning("Download queue had an invalid top-level value; a copy was kept as %s.corrupt",
+                           os.path.basename(_QUEUE_FILE))
+            return
+        items = stored.get("items", [])
+        if not isinstance(items, list):
+            with suppress(OSError):
+                os.replace(_QUEUE_FILE, _QUEUE_FILE + ".corrupt")
+            logger.warning("Download queue had an invalid items list; a copy was kept as %s.corrupt",
+                           os.path.basename(_QUEUE_FILE))
+            return
+        for entry in items:
             try:
                 item = DownloadItem.from_persist_dict(entry)
             except (TypeError, ValueError):

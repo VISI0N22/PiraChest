@@ -105,6 +105,30 @@ def _launch_elevated(exe_path: str, args: list, cwd: str = None) -> _ElevatedPro
     return _ElevatedProcess(sei.hProcess)
 
 
+def _verify_signed_executable(exe_path: str) -> bool:
+    if os.name != 'nt':
+        return True
+    try:
+        escaped = exe_path.replace("'", "''")
+        command = (
+            f"$sig = Get-AuthenticodeSignature -LiteralPath '{escaped}'; "
+            "if ($sig.Status -eq 'Valid' -and $sig.SignerCertificate) { exit 0 } "
+            "exit 1"
+        )
+        result = subprocess.run(
+            ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+             '-Command', command],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+            check=False,
+        )
+        return result.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def _popen_kwargs() -> dict:
     return {'creationflags': getattr(subprocess, 'CREATE_NO_WINDOW', 0)} if os.name == 'nt' else {}
 
@@ -872,6 +896,9 @@ class FitGirlInstallWorker(QThread):
             return
         if not setup_path:
             self.failed.emit('setup.exe was not found in the download folder')
+            return
+        if os.name == 'nt' and not _verify_signed_executable(setup_path):
+            self.failed.emit('Refusing to elevate an unsigned or invalid setup.exe')
             return
         repack_root = os.path.dirname(setup_path)
 
