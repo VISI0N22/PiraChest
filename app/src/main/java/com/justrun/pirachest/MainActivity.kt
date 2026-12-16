@@ -139,7 +139,7 @@ private fun HomeScreen() {
         LibraryItem("ROM catalog", "70+ console platforms", Icons.Rounded.Settings)
     )
 
-    LazyColumn(modifier = Modifier.fillMaxSize) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         item { ScreenHeader("PiraChest", "Your entertainment and download hub") }
         item {
             Card(
@@ -192,7 +192,7 @@ private fun BrowseScreen() {
     )
     val filtered = catalog.filter { it.contains(query, ignoreCase = true) }
 
-    LazyColumn(modifier = Modifier.fillMaxSize) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         item { ScreenHeader("Browse", "Search PiraChest sections") }
         item {
             OutlinedTextField(
@@ -230,7 +230,7 @@ private fun DownloadsScreen() {
             )
         )
     }
-    LazyColumn(modifier = Modifier.fillMaxSize) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         item { ScreenHeader("Downloads", "Android download queue") }
         items(downloads.value) { text ->
             Card(
@@ -251,7 +251,7 @@ private fun SettingsScreen() {
     var notifications by remember { mutableStateOf(true) }
     var darkMode by remember { mutableStateOf(true) }
 
-    LazyColumn(modifier = Modifier.fillMaxSize) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         item { ScreenHeader("Settings", "PiraChest Android") }
         item {
             Card(
