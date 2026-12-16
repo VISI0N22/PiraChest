@@ -457,11 +457,21 @@ class MpvPlayer(QObject):
         if self._silent:
             opts.update({'aid': 'no', 'ao': 'null', 'video-sync': 'desync', 'scale': 'bilinear', 'vd-lavc-threads': '2',
                          'hwdec': 'videotoolbox-copy' if sys.platform == 'darwin' else 'd3d11va-copy,nvdec-copy,auto-copy'})
-        for key, value in opts.items():
-            lib.mpv_set_option_string(handle, key.encode(), str(value).encode())
-        code = lib.mpv_initialize(handle)
-        if code < 0:
-            raise MpvError(f'mpv_initialize() failed: {self._lib.error(code)}')
+        try:
+            for key, value in opts.items():
+                code = lib.mpv_set_option_string(handle, key.encode(), str(value).encode())
+                if code < 0:
+                    raise MpvError(f'mpv_set_option_string({key}) failed: {self._lib.error(code)}')
+            code = lib.mpv_initialize(handle)
+            if code < 0:
+                raise MpvError(f'mpv_initialize() failed: {self._lib.error(code)}')
+        except Exception:
+            try:
+                lib.mpv_terminate_destroy(handle)
+            except Exception:
+                pass
+            self._handle = None
+            raise
         lib.mpv_request_log_messages(handle, b'warn')
         for index, (name, fmt) in enumerate(self._OBSERVED, start=1):
             lib.mpv_observe_property(handle, index, name.encode(), fmt)

@@ -28,6 +28,7 @@ _HTTP_TIMEOUT = httpx.Timeout(connect=6.0, read=15.0, write=10.0, pool=8.0)
 
 
 _DNS_CACHE: dict[str, tuple[float, bool]] = {}
+_DNS_IP_CACHE: dict[str, tuple[float, str]] = {}
 _DNS_LOCK = threading.Lock()
 _DNS_TTL = 300.0
 
@@ -64,15 +65,57 @@ def _public_host(host: str) -> bool:
     return ok
 
 
+def _resolve_public_ip(host: str) -> Optional[str]:
+    try:
+        address = ipaddress.ip_address(host)
+        return str(address) if address.is_global else None
+    except ValueError:
+        pass
+    now = time.monotonic()
+    with _DNS_LOCK:
+        hit = _DNS_IP_CACHE.get(host)
+    if hit and now - hit[0] < _DNS_TTL:
+        return hit[1]
+    try:
+        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError:
+        return None
+    for info in infos:
+        candidate = info[4][0].split('%')[0]
+        try:
+            address = ipaddress.ip_address(candidate)
+        except ValueError:
+            continue
+        if address.is_global:
+            with _DNS_LOCK:
+                if len(_DNS_IP_CACHE) > 512:
+                    _DNS_IP_CACHE.clear()
+                _DNS_IP_CACHE[host] = (now, str(address))
+            return str(address)
+    return None
+
+
 def _check_upstream(request: httpx.Request) -> None:
     host = (request.url.host or "").rstrip(".").lower()
-    try:
-        public = ipaddress.ip_address(host).is_global
-    except ValueError:
-        numeric = re.fullmatch(r"(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+))*", host)
-        public = not (numeric or host == "localhost" or host.endswith((".localhost", ".local")))
-    if not public or not _public_host(host):
+    if host == "localhost" or host.endswith((".localhost", ".local")):
         raise httpx.RequestError("refused non-public upstream address", request=request)
+    try:
+        address = ipaddress.ip_address(host)
+        if not address.is_global:
+            raise httpx.RequestError("refused non-public upstream address", request=request)
+    except ValueError:
+        pass
+    pinned_ip = _resolve_public_ip(host)
+    if pinned_ip is None:
+        raise httpx.RequestError("refused non-public upstream address", request=request)
+    if not ipaddress.ip_address(pinned_ip).is_global:
+        raise httpx.RequestError("refused non-public upstream address", request=request)
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        request.url = request.url.copy_with(host=pinned_ip)
+        request.headers["Host"] = host if request.url.port is None else f"{host}:{request.url.port}"
+        request.extensions["sni_hostname"] = host.encode("ascii", "ignore")
 
 
 def _new_session() -> httpx.Client:
