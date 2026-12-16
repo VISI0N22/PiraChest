@@ -36,11 +36,6 @@ Get the latest build from [GitHub Releases](https://github.com/TheJustRun/PiraCh
 | Linux (x64, arm64) | Debian package (`.deb`), AppImage, Portable (`.tar.gz`) |
 | macOS (Apple Silicon, Intel) | Disk image (`.dmg`), Portable (`.zip`) |
 
-### Android preview
-
-Native Jetpack Compose Android builds are available from the [PiraChest Android prereleases](https://github.com/VISI0N22/PiraChest/releases?q=android-preview).
-The Android preview uses public search sources for music, TV, anime, manga, books and games, and Android's DownloadManager for direct HTTP/HTTPS downloads.
-
 The Windows installer supports per-user installation without an admin prompt, creates Start Menu and desktop shortcuts, and registers with Windows Settings so the app is easy to remove.
 
 Linux `.deb` packages install under `/opt` and are managed by your package manager (they do not self-update). AppImages, extracted `.tar.gz` builds, portable ZIPs, DMGs and the Windows portable build keep the built-in updater.
