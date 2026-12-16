@@ -322,6 +322,7 @@ private fun BrowseScreen() {
     var results by remember { mutableStateOf<List<PublicResult>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val categories = listOf("Movies", "TV", "Anime", "Music", "Manga", "Books", "Games", "ROMs", "YouTube", "Repacks")
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -405,7 +406,6 @@ private fun BrowseScreen() {
                     )
                     if (result.url != null) {
                         TextButton(onClick = {
-                            val context = (androidx.compose.ui.platform.LocalContext.current)
                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(result.url))
                             context.startActivity(intent)
                         }) {
